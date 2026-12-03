@@ -601,6 +601,8 @@ header.top,#v-list .monthbar,#v-time .tsticky,#v-stats .monthbar{box-shadow:-12p
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom,0px);display:grid;grid-template-columns:repeat(5,1fr)}
 nav.tabs button{border:0;background:none;padding:10px 0 12px;font-size:13px;color:var(--sub);font-weight:500}
+#fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:11;width:56px;height:56px;border-radius:50%;border:0;background:var(--accent,#C0392B);color:#fff;font-size:30px;line-height:56px;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+#fab[hidden]{display:none!important}
 nav.tabs button .ic{display:block;font-size:20px;line-height:1.2}
 nav.tabs button[aria-current="page"]{color:var(--ink);font-weight:700}
 
@@ -887,7 +889,7 @@ header.top{border-top:6px solid #C0392B}
       <li>予約のいちばん上には、人型のマークと会員番号が出ます（マークの色：水色＝男性、赤＝女性、グレー＝性別未入力）。週表示では会員番号の左に小さく出ます。</li>
       <li>週表示の各日の下には、件数・分・売上・収入・入店時間が出ます。曜日を押すとその日の表示に、月表示の日付を押すとその日の表示になります。</li>
       <li><b>入店時間</b>：日か週の表示で「入店時間」を押し、入店時間の枠（30分ごと）を押すと色が付きます。もう一度押すと消えます。押したまま指をなぞると続けて選べます（色の付いた枠から始めると、まとめて消せます。画面のはしまでなぞると自動でスクロールします）。入力中に表を上下に動かすときは、左の時刻のところを触ってください。終わったら「完了」。入店する予定の時間を先に入れておくこともできます。入れ方は「入店時間」の横の「？」でいつでも見られます。</li>
-      <li><b>ダブルタップで入力</b>：日の表示で、予約が入っていないところをダブルタップすると、その日・その時刻（5分きざみ）で入力画面が開きます。保存すると時間タブに戻ります。</li>
+      <li><b>ダブルタップで入力</b>：日・週の表示で、予約が入っていないところをダブルタップすると、その日・その時刻（日は5分、週は15分きざみ）で入力画面が開きます。保存すると時間タブに戻ります。</li>
       <li>下の「混み具合」は、その月に施術が多かった曜日と時間帯です。</li>
     </ul>
   </details>
@@ -1136,6 +1138,9 @@ header.top{border-top:6px solid #C0392B}
 "use strict";
 const $ = id => document.getElementById(id);
 const CACHE_KEY = "rirakuLogKo.v1";
+// （個）だけの画面構成：入力タブを下から外して「分析」タブを置き、右下の＋で入力する。false にすれば元の形に戻る
+const KO_LAYOUT=true;
+let statsPart="all"; // KO_LAYOUT のとき "sum"（集計）か "ana"（分析）
 const PARTS = [
   {k:"H",name:"ほぐし",def:60},{k:"A",name:"あたま",def:15},
   {k:"F",name:"足つぼ",def:30},{k:"T",name:"ハンド",def:15}
@@ -1347,12 +1352,24 @@ function updateStoreNote(){
 function show(tab){
   document.querySelectorAll("section.view").forEach(s=>s.classList.remove("on"));
   $("v-"+tab).classList.add("on");
-  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false"));
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab&&(!b.dataset.part||b.dataset.part===statsPart)?"page":"false"));
+  if(KO_LAYOUT&&$("fab"))$("fab").hidden=tab==="input"||tab==="settings";
   if(tab==="settings"){renderSettings();renderSettleCard()}
   window.scrollTo(0,0);
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{editReturn=null;memberFrom="";if(b.dataset.tab==="members")memberOpen=null;renderMembers();show(b.dataset.tab)}));
 $("gearBtn").addEventListener("click",()=>show("settings"));
+// （個）の画面構成：下のタブは 時間・一覧・集計・分析・会員、入力は右下の＋から
+if(KO_LAYOUT){statsPart="sum";
+  const nav=document.querySelector("nav.tabs"),q=t=>nav.querySelector(`[data-tab="${t}"]`);
+  q("input").hidden=true;nav.insertBefore(q("time"),q("list"));
+  const st=q("stats");st.dataset.part="sum";
+  const an=document.createElement("button");an.dataset.tab="stats";an.dataset.part="ana";an.innerHTML='<span class="ic">▦</span>分析';st.after(an);
+  const goStats=part=>{editReturn=null;memberFrom="";statsPart=part;renderStats();show("stats")};
+  st.addEventListener("click",()=>goStats("sum"));an.addEventListener("click",()=>goStats("ana"));
+  const fab=document.createElement("button");fab.id="fab";fab.type="button";fab.setAttribute("aria-label","記録を入れる");fab.textContent="＋";document.body.appendChild(fab);
+  fab.addEventListener("click",()=>{const cur=(document.querySelector("section.view.on")||{}).id||"v-time";resetForm();editReturn={tab:cur.slice(2),y:window.scrollY};show("input")});
+  show("time")}
 /* ---------- 電卓 ---------- */
 (()=>{let ex="",last="";
   const SYM={"*":"×","/":"÷","-":"−","+":"＋"};
@@ -1407,7 +1424,7 @@ $("setBack").addEventListener("click",()=>show("input"));
 // 更新したら、いちばん上に新しい版を足して APP_VER も同じ数字にする（sw.js の VERSION とそろえる）
 const APP_VER=113; // 更新履歴に新しい項目を足さないときは、お知らせは出ない
 const CHANGELOG=[
-  {n:113,date:"12月3日",items:["時間タブ（日の表示）で、予約が入っていないところをダブルタップすると、その日・その時刻で入力画面が開くようになりました（5分きざみ）。保存すると時間タブに戻ります。"]},
+  {n:113,date:"12月3日",items:["時間タブ（日・週の表示）で、予約が入っていないところをダブルタップすると、その日・その時刻で入力画面が開くようになりました（日は5分、週は15分きざみ）。保存すると時間タブに戻ります。記録がない日も、時間の表が出るようにしました。"]},
   {n:112,date:"11月28日",items:["集計タブに「指名の分析」を追加しました。フリーから指名になった人の割合と日数、指名になりやすいお客様（最初のコース・曜日・時間帯・性別）、指名からフリーになった人、指名のお客様の続き方、月ごとの新しい指名のお客様、指名の来店の間隔、指名の多いお客様が見られます。項目ごとに折りたためます。"]},
   {n:111,date:"11月26日",items:["集計タブ（今月を表示しているとき）に「ご無沙汰の常連さん」を追加しました。本指名があって3回以上来ている常連さんのうち、いつもの間隔より空いている人が出ます。前回からの日数・いつもの間隔・前回のコースが見られ、押すとそのお客様の記録が開きます。"]},
   {n:110,date:"11月21日",items:["集計タブに「その他（練習など）の内訳」を追加しました。その月のその他の記録が、日付・時間・内容・金額の一覧で見られます。行を押すと、その記録を開きます。年の表示では、月ごとの件数・時間・金額と、日付ごとの一覧が見られます。"]},
@@ -2319,7 +2336,7 @@ function renderTime(){
       ${segHtml(x.v,PX)}${iv?`<span class="iv" style="height:${ivh}px"></span>`:""}${isEtc(x.v)?`<span class="bc">${x.v.cancel?"<small>キャンセル</small> ":""}<b>${esc(etcTitle(x.v))}</b> <span class="num tm">${esc(timeLabel(x.v.time))}-${hm(x.ie)}</span><br><small>その他（売上に入れない）${vMin(x.v)?"・"+vMin(x.v)+"分":""}</small>`:`<span class="bc">${x.v.cancel?"<small>キャンセル</small> ":""}${`<span class="who">${personIcon(x.v.sex)}${x.v.member?`<b class="num">${esc(keyLabel(ck(x.v)))}</b>`:""}</span>`}<span class="num tm">${esc(timeLabel(x.v.time))}-${hm(x.ie)}</span><br>${esc(x.v.course||"")} ${vMin(x.v)?vMin(x.v)+"分":""}　<b class="num">${yen(total(x.v))}</b>${optNames(x.v,true).length?"<br>"+optNames(x.v,true).map(esc).join("・"):""}`}</span></button>`;
   });
   html+="</div>";
-  if(!dv.length&&!sl.length&&!stayEdit)html=`<div class="empty">この日の記録はありません。<br><small>「入店時間」を押すと、入店した時間を入れられます。</small></div>`;
+  if(!dv.length&&!sl.length&&!stayEdit)html=`<div class="empty" style="padding:10px 0">この日の記録はありません。<br><small>時間の表をダブルタップすると、その時刻で記録を入れられます。「入店時間」を押すと、入店した時間を入れられます。</small></div>`+html;
   $("tlBody").innerHTML=html;
   $("tlBody").querySelectorAll(".blk").forEach(b=>{b.addEventListener("click",e=>{if(dragEndAt&&Date.now()-dragEndAt<400){e.preventDefault();return}const v=visits.find(x=>x.id===b.dataset.id);if(v)showDetail(v)});
     if(!stayEdit)attachDrag(b,h0)});
@@ -2328,12 +2345,12 @@ function renderTime(){
 }
 // 時間枠のあいているところをダブルタップ → その日・その時刻で新しい記録を入れる（5分きざみ）
 let lastTap=null;
-function bindDblTap(tl,h0){
-  tl.addEventListener("pointerup",e=>{if(e.target.closest(".blk"))return;
-    const r=tl.getBoundingClientRect(),y=e.clientY-r.top,now=Date.now();
-    if(lastTap&&now-lastTap.t<350&&Math.abs(e.clientY-lastTap.y)<24&&Math.abs(e.clientX-lastTap.x)<24){lastTap=null;
-      const m=Math.max(0,Math.round((h0*60+y/PX*60)/5)*5);newAt(timeDay,m);return}
-    lastTap={t:now,x:e.clientX,y:e.clientY}})}
+function bindDblTap(tl,h0,px,dk,skip){px=px||PX;skip=skip||".blk";
+  tl.addEventListener("pointerup",e=>{if(e.target.closest(skip))return;
+    const r=tl.getBoundingClientRect(),y=e.clientY-r.top,now=Date.now(),day=dk||timeDay;
+    if(lastTap&&lastTap.day===day&&now-lastTap.t<350&&Math.abs(e.clientY-lastTap.y)<24&&Math.abs(e.clientX-lastTap.x)<24){lastTap=null;
+      const st=px<40?15:5,m=Math.max(0,Math.round((h0*60+y/px*60)/st)*st);newAt(day,m);return}
+    lastTap={t:now,x:e.clientX,y:e.clientY,day}})}
 function newAt(dk,m){const back={tab:"time",y:window.scrollY};
   resetForm();$("fDate").value=dk;setTime(toHHMM(m));renderSideCard();renderChips();
   editReturn=back;show("input");toast(dayLabel(dk).replace(/（.）/,"")+" "+toHHMM(m)+" の記録を入れます")}
@@ -2421,7 +2438,7 @@ function renderWeek(){
   for(let h=h0;h<=h1;h+=2)html+=`<span class="num" style="top:${(h-h0)*WPX}px">${h}</span>`;
   html+=`</div>`;
   days.forEach(dk=>{
-    html+=`<div class="col${dk===today?" today":""}" style="height:${H}px">`;
+    html+=`<div class="col${dk===today?" today":""}" data-day="${dk}" style="height:${H}px">`;
     for(let h=h0;h<=h1;h++)html+=`<div class="hl" style="top:${(h-h0)*WPX}px"></div>`;
     {const on=new Set(staySlots(dk));for(let m=h0*60;m<h1*60;m+=SLOT){if(!stayEdit&&!on.has(m))continue;
       html+=stayEdit?`<button type="button" class="st${on.has(m)?" on":""}" data-day="${dk}" data-m="${m}" style="top:${(m-h0*60)/60*WPX}px;height:${SLOT/60*WPX}px" aria-label="${hm(m)}-${hm(m+SLOT)} 入店"></button>`
@@ -2439,6 +2456,7 @@ function renderWeek(){
   html+=`</div>`;
   $("tlBody").innerHTML=html;
   $("tlBody").querySelectorAll(".wb").forEach(b=>b.addEventListener("click",()=>{const v=visits.find(x=>x.id===b.dataset.id);if(v)showDetail(v)}));
+  if(!stayEdit)$("tlBody").querySelectorAll(".wk .col").forEach(c=>bindDblTap(c,h0,WPX,c.dataset.day,".wb"));
   // 曜日の見出しを押すと、その日の表示へ
   $("tlBody").querySelectorAll(".wh").forEach((h,i)=>{h.style.cursor="pointer";h.addEventListener("click",()=>{timeDay=days[i];timeMode="day";renderTime()})});
 }
@@ -2770,6 +2788,8 @@ document.querySelectorAll("#sMode button").forEach(b=>b.addEventListener("click"
   document.querySelectorAll("#sMode button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
   if(statsMode==="y")statsYear=Number(statsMonth.slice(0,4));expEditId=null;asEditId=null;renderStats();window.scrollTo(0,0)}));
 function renderStats(){
+  if(KO_LAYOUT){const ana=statsPart==="ana";document.querySelector("#v-stats .monthbar").style.display=ana?"none":"";$("sMode").style.display=ana?"none":"";
+    if(ana){$("statsBody").innerHTML=`<h2 style="margin:4px 2px 10px;font-size:20px">分析</h2>${custRankCard()}${awayCard()}${shimeiCard()}`;$("statsBody").insertAdjacentHTML("beforeend",yearReviewCard());return}}
   if(statsMode==="y"){renderYear();return}
   $("sMonth").textContent=monthLabel(statsMonth);
   const mAll=visits.filter(v=>v.date.startsWith(statsMonth)&&!isEtc(v)),mv=live(mAll),mcx=mAll.filter(v=>v.cancel);
@@ -2834,9 +2854,9 @@ function renderStats(){
         <tr><td>指名料を除いた施術分</td><td>${yen(sum-fees)}</td></tr>
       </table>
     </div>
-    ${custRankCard()}
-    ${statsMonth===bizToday().slice(0,7)?awayCard():""}
-    ${shimeiCard()}
+    ${KO_LAYOUT?"":custRankCard()}
+    ${KO_LAYOUT?"":statsMonth===bizToday().slice(0,7)?awayCard():""}
+    ${KO_LAYOUT?"":shimeiCard()}
     ${etcMonthCard(statsMonth)}
     ${yutaiCard(statsMonth)}
     ${(()=>{const c=calcNet(mv);return `<div class="card num">
@@ -2882,7 +2902,7 @@ function renderStats(){
       <h3>日別</h3>
       ${Object.keys(byDay).sort().map(dk=>`<div class="b"><span>${Number(dk.slice(8))}日<small class="dw ${["sun","","","","","","sat"][new Date(dk+"T00:00").getDay()]}">（${"日月火水木金土"[new Date(dk+"T00:00").getDay()]}）</small></span><span class="track"><span class="fill" style="display:block;width:${byDay[dk]/maxDay*100}%"></span></span><span>${yen(byDay[dk])}</span></div>`).join("")}
     </div>`;
-  $("statsBody").insertAdjacentHTML("beforeend",yearReviewCard());
+  if(!KO_LAYOUT)$("statsBody").insertAdjacentHTML("beforeend",yearReviewCard());
 }
 $("sPrev").addEventListener("click",()=>{if(statsMode==="y"){statsYear--;expEditId=null;asEditId=null}else statsMonth=shiftMonth(statsMonth,-1);renderStats()});
 $("sNext").addEventListener("click",()=>{if(statsMode==="y"){statsYear++;expEditId=null;asEditId=null}else statsMonth=shiftMonth(statsMonth,1);renderStats()});
