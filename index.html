@@ -887,6 +887,7 @@ header.top{border-top:6px solid #C0392B}
       <li>予約のいちばん上には、人型のマークと会員番号が出ます（マークの色：水色＝男性、赤＝女性、グレー＝性別未入力）。週表示では会員番号の左に小さく出ます。</li>
       <li>週表示の各日の下には、件数・分・売上・収入・入店時間が出ます。曜日を押すとその日の表示に、月表示の日付を押すとその日の表示になります。</li>
       <li><b>入店時間</b>：日か週の表示で「入店時間」を押し、入店時間の枠（30分ごと）を押すと色が付きます。もう一度押すと消えます。押したまま指をなぞると続けて選べます（色の付いた枠から始めると、まとめて消せます。画面のはしまでなぞると自動でスクロールします）。入力中に表を上下に動かすときは、左の時刻のところを触ってください。終わったら「完了」。入店する予定の時間を先に入れておくこともできます。入れ方は「入店時間」の横の「？」でいつでも見られます。</li>
+      <li><b>ダブルタップで入力</b>：日の表示で、予約が入っていないところをダブルタップすると、その日・その時刻（5分きざみ）で入力画面が開きます。保存すると時間タブに戻ります。</li>
       <li>下の「混み具合」は、その月に施術が多かった曜日と時間帯です。</li>
     </ul>
   </details>
@@ -1404,8 +1405,9 @@ $("gearBtn").addEventListener("click",()=>show("settings"));
 $("setBack").addEventListener("click",()=>show("input"));
 /* ---------- 使い方・更新のお知らせ ---------- */
 // 更新したら、いちばん上に新しい版を足して APP_VER も同じ数字にする（sw.js の VERSION とそろえる）
-const APP_VER=112; // 更新履歴に新しい項目を足さないときは、お知らせは出ない
+const APP_VER=113; // 更新履歴に新しい項目を足さないときは、お知らせは出ない
 const CHANGELOG=[
+  {n:113,date:"12月3日",items:["時間タブ（日の表示）で、予約が入っていないところをダブルタップすると、その日・その時刻で入力画面が開くようになりました（5分きざみ）。保存すると時間タブに戻ります。"]},
   {n:112,date:"11月28日",items:["集計タブに「指名の分析」を追加しました。フリーから指名になった人の割合と日数、指名になりやすいお客様（最初のコース・曜日・時間帯・性別）、指名からフリーになった人、指名のお客様の続き方、月ごとの新しい指名のお客様、指名の来店の間隔、指名の多いお客様が見られます。項目ごとに折りたためます。"]},
   {n:111,date:"11月26日",items:["集計タブ（今月を表示しているとき）に「ご無沙汰の常連さん」を追加しました。本指名があって3回以上来ている常連さんのうち、いつもの間隔より空いている人が出ます。前回からの日数・いつもの間隔・前回のコースが見られ、押すとそのお客様の記録が開きます。"]},
   {n:110,date:"11月21日",items:["集計タブに「その他（練習など）の内訳」を追加しました。その月のその他の記録が、日付・時間・内容・金額の一覧で見られます。行を押すと、その記録を開きます。年の表示では、月ごとの件数・時間・金額と、日付ごとの一覧が見られます。"]},
@@ -1837,7 +1839,7 @@ $("saveBtn").addEventListener("click",async()=>{
   {const k=ck(v);if(nf&&k&&!memberNote(k))await saveMemberNote(k,nf)}
   await saveVisit(v);
   toast((wasEdit?"変更を保存しました":"記録を保存しました（"+yen(total(v))+"）")+(sideMsg?"・"+sideMsg:""));
-  if(wasEdit)goBack();
+  if(wasEdit||editReturn)goBack();
   else if(ocrBusy){ocrDate=v.date;if(ocrQ.length)setTimeout(ocrNext,700);else{ocrBusy=false;batchBack(true,v)}}
 });
 $("cancelEdit").addEventListener("click",()=>{resetForm();goBack()});
@@ -2321,8 +2323,20 @@ function renderTime(){
   $("tlBody").innerHTML=html;
   $("tlBody").querySelectorAll(".blk").forEach(b=>{b.addEventListener("click",e=>{if(dragEndAt&&Date.now()-dragEndAt<400){e.preventDefault();return}const v=visits.find(x=>x.id===b.dataset.id);if(v)showDetail(v)});
     if(!stayEdit)attachDrag(b,h0)});
+  if(!stayEdit){const tl=$("tlBody").querySelector(".tl");if(tl)bindDblTap(tl,h0)}
   renderHeat();
 }
+// 時間枠のあいているところをダブルタップ → その日・その時刻で新しい記録を入れる（5分きざみ）
+let lastTap=null;
+function bindDblTap(tl,h0){
+  tl.addEventListener("pointerup",e=>{if(e.target.closest(".blk"))return;
+    const r=tl.getBoundingClientRect(),y=e.clientY-r.top,now=Date.now();
+    if(lastTap&&now-lastTap.t<350&&Math.abs(e.clientY-lastTap.y)<24&&Math.abs(e.clientX-lastTap.x)<24){lastTap=null;
+      const m=Math.max(0,Math.round((h0*60+y/PX*60)/5)*5);newAt(timeDay,m);return}
+    lastTap={t:now,x:e.clientX,y:e.clientY}})}
+function newAt(dk,m){const back={tab:"time",y:window.scrollY};
+  resetForm();$("fDate").value=dk;setTime(toHHMM(m));renderSideCard();renderChips();
+  editReturn=back;show("input");toast(dayLabel(dk).replace(/（.）/,"")+" "+toHHMM(m)+" の記録を入れます")}
 // 空き時間：インターバルの終わり〜次の予約、入店時間の始まり〜最初の予約、最後のインターバル〜入店時間の終わり
 function gapText(m){return m<60?m+"分":Math.floor(m/60)+"時間"+(m%60?m%60+"分":"")}
 function gapHtml(dv,sl,h0){
