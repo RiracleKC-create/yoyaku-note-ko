@@ -2344,11 +2344,12 @@ function renderTime(){
   renderHeat();
 }
 // 時間枠のあいているところをダブルタップ → その日・その時刻で新しい記録を入れる（5分きざみ）
-let lastTap=null;
+let lastTap=null,ghostUntil=0;
+["touchend","mousedown","click","focusin"].forEach(t=>document.addEventListener(t,e=>{if(Date.now()<ghostUntil){if(t!=="focusin")e.preventDefault();e.stopPropagation();if(t==="focusin"&&e.target.blur)e.target.blur()}},true));
 function bindDblTap(tl,h0,px,dk,skip){px=px||PX;skip=skip||".blk";
   tl.addEventListener("pointerup",e=>{if(e.target.closest(skip))return;
     const r=tl.getBoundingClientRect(),y=e.clientY-r.top,now=Date.now(),day=dk||timeDay;
-    if(lastTap&&lastTap.day===day&&now-lastTap.t<350&&Math.abs(e.clientY-lastTap.y)<24&&Math.abs(e.clientX-lastTap.x)<24){lastTap=null;
+    if(lastTap&&lastTap.day===day&&now-lastTap.t<350&&Math.abs(e.clientY-lastTap.y)<24&&Math.abs(e.clientX-lastTap.x)<24){lastTap=null;e.preventDefault();ghostUntil=now+700;
       const st=px<40?15:5,m=Math.max(0,Math.round((h0*60+y/px*60)/st)*st);newAt(day,m);return}
     lastTap={t:now,x:e.clientX,y:e.clientY,day}})}
 function newAt(dk,m){const back={tab:"time",y:window.scrollY};
