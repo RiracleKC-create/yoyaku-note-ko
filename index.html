@@ -495,6 +495,9 @@ h3{font-size:15px;margin:0 0 10px}
 /* 固定部分の左右のすき間からも、下の内容が見えないようにする */
 header.top,#v-list .monthbar,#v-time .tsticky,#v-stats .monthbar{box-shadow:-12px 0 0 var(--bg),12px 0 0 var(--bg)}
 /* 人型のマーク */
+.ob{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:800;line-height:1;flex:none;margin-left:2px;box-shadow:0 0 0 1.5px #fff;vertical-align:-3px}
+.ob.pm{background:#8B5A2B}.ob.pf{background:#E8679A;font-size:10px}
+.wk .wb .wob{position:absolute;right:1px;top:2px;display:flex;flex-direction:column;gap:1px;z-index:2}.wk .wb .ob{width:7px;height:7px;font-size:0;margin:0;box-shadow:0 0 0 1px #fff}
 .pi{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:5px;background:#fff;vertical-align:-3px;margin-right:2px}
 .pi svg{width:13px;height:13px}
 .pi.m svg{fill:#2EC4F5}.pi.f svg{fill:#E5281E}.pi.u svg{fill:#8A9096}
@@ -795,7 +798,7 @@ header.top{border-top:6px solid #C0392B}
     <div class="card">
       <div class="legend"><span><i style="background:var(--c-shimei)"></i>指名</span><span><i style="background:var(--c-g)"></i>男性・女性指名</span><span><i style="background:var(--c-free)"></i>フリー</span><span><i style="background:#D9443A"></i>足つぼ</span><span><i style="background:#7FC8E8"></i>あたま</span><span><i style="background:#F08DB4"></i>ハンド</span><span id="tSum" class="num"></span></div>
       <div class="legend" id="wkLegend" hidden><span>各日の下：件数・分・<b style="color:var(--money)">売上</b>・<b style="color:var(--ok)">収入</b>・<span style="color:var(--stay-ink)">入店時間</span></span></div>
-      <div class="legend"><span>お客様：<span class="pi m"><svg viewBox="0 0 16 16"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/></svg></span>男性　<span class="pi f"><svg viewBox="0 0 16 16"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/></svg></span>女性　<span class="pi u"><svg viewBox="0 0 16 16"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/></svg></span>未入力</span></div>
+      <div class="legend"><span>お客様：<span class="pi m"><svg viewBox="0 0 16 16"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/></svg></span>男性　<span class="pi f"><svg viewBox="0 0 16 16"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/></svg></span>女性　<span class="pi u"><svg viewBox="0 0 16 16"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/></svg></span>未入力</span><span>オプション：<span class="ob pm">P</span>マットレス　<span class="ob pf">顔</span>顔まくら</span></div>
       <div class="swipe-wrap"><div id="tlBody"></div></div>
     </div>
     <div class="card">
@@ -1474,8 +1477,9 @@ if(KO_LAYOUT){statsPart="sum";
 $("setBack").addEventListener("click",()=>show("input"));
 /* ---------- 使い方・更新のお知らせ ---------- */
 // 更新したら、いちばん上に新しい版を足して APP_VER も同じ数字にする（sw.js の VERSION とそろえる）
-const APP_VER=117; // 更新履歴に新しい項目を足さないときは、お知らせは出ない
+const APP_VER=118; // 更新履歴に新しい項目を足さないときは、お知らせは出ない
 const CHANGELOG=[
+  {n:118,date:"12月12日",items:["時間タブの予約に、オプションのマークを付けました。プレミアムマットレスは茶色の丸に「P」、プレミアム顔まくらはピンクの丸に「顔」が出ます（週の表示では、右上に小さな茶色・ピンクの丸で出ます）。"]},
   {n:117,date:"12月4日",items:["年間まとめのいちばん下に「精算書PDFから過去の記録を取り込む」を付けました。予約ノートを使う前の月の記録を、りらくるの売上精算書のPDFから取り込めます（何枚でもまとめて）。売上・収入・指名・お客様ごとの回数の集計に使えます。すでに入っている記録は書きかえず、記録がない分だけ取り込むので、二重にはなりません。",
     "【注意⚠️】PDFには日付・会員番号・金額しか載っていないため、取り込んだ記録には次のことができません。①時間がないので時間タブに出ません ②コースの長さは金額からの推定です（月の合計は精算書に合わせます） ③お客様の性別・メモ・お疲れ部位は空です ④1枚の読み取りに30秒ほどかかります。取り込んだ月は「取り消す」で元に戻せます。","照合で、違う月の画面でPDFを選んだときは、PDFの月に切り替えて知らせるようにしました。違う箇所を押すと、その記録をすぐ直せます。"]},
   {n:116,date:"12月3日",items:["集計タブの上に「月の集計／年間まとめ・経費」の切り替えを付けました。年間まとめでは、1年の売上・りらくるへの支払い・入金額、経費の記録、減価償却、所得の目安、確定申告用のCSV（弥生にも取り込めます）が見られます。","年間まとめのいちばん上に「確定申告ナビ」を付けました。確定申告までにやることを、時期ごとに1つずつ説明します。12月・1月・2月・3月に1回ずつお知らせも出ます。","経費は「📷 領収書を撮って入力」で、領収書の写真から日付・金額・お店を読み取れます。「🔍 種類が分からないとき」で、買った物から種類を探せます。","交通費（1日の往復×出勤日）と、スマホ代など毎月決まった経費を登録すると、毎月の経費に自動で入ります。","来年の住民税・国保のだいたいの額が見られます。","月の集計に「りらくるの精算書と照合」を付けました。りらくるの売上精算金額を入れると、予約ノートの計算と合っているか確かめます。合わないときは、精算書のPDFを読み込むと、どの日のどのお客様の記録が違うかを出します。"]},
@@ -1732,6 +1736,8 @@ function setSex(x){fSex=x||"";document.querySelectorAll("#fSex button").forEach(
 // もう一度押すと未選択に戻る
 document.querySelectorAll("#fSex button").forEach(b=>b.addEventListener("click",()=>setSex(fSex===b.dataset.v?"":b.dataset.v)));
 // 人型のマーク（男性＝水色、女性＝赤、未入力＝グレー）
+// オプションの丸マーク（時間タブ）：プレミアムマットレス＝茶色の丸に「P」、プレミアム顔まくら＝ピンクの丸に「顔」
+function optBadges(v){const o=v.opts||[];return (o.includes("pm")?`<span class="ob pm" role="img" aria-label="プレミアムマットレス">P</span>`:"")+(o.includes("pf")?`<span class="ob pf" role="img" aria-label="プレミアム顔まくら">顔</span>`:"")}
 function personIcon(sx){const k=SEX[sx]?sx:"u";return `<span class="pi ${k}" role="img" aria-label="${SEX[sx]||"性別未入力"}"><svg viewBox="0 0 16 16"><circle cx="8" cy="4.6" r="3.1"/><path d="M1.8 15.2c0-3.6 2.8-6 6.2-6s6.2 2.4 6.2 6z"/></svg></span>`}
 function sexTag(v){return v.sex&&SEX[v.sex]?`<span class="tag sx-${v.sex}">${SEX[v.sex]}</span>`:""}
 function setType(t,autoFee){
@@ -2392,7 +2398,7 @@ function renderTime(){
   dv.forEach(x=>{
     const iv=x.ie-x.e, top=(x.s-h0*60)/60*PX, ht=Math.max(22,(x.ie-x.s)/60*PX-2), ivh=iv/60*PX;
     html+=`<button class="blk ${x.v.type}${x.v.cancel?" cx":""}" data-id="${esc(x.v.id)}" style="top:${top}px;height:${ht}px;left:calc(${x.c/nc*100}% + 4px);width:calc(${100/nc}% - 8px)">
-      ${segHtml(x.v,PX)}${iv?`<span class="iv" style="height:${ivh}px"></span>`:""}${isEtc(x.v)?`<span class="bc">${x.v.cancel?"<small>キャンセル</small> ":""}<b>${esc(etcTitle(x.v))}</b> <span class="num tm">${esc(timeLabel(x.v.time))}-${hm(x.ie)}</span><br><small>その他（売上に入れない）${vMin(x.v)?"・"+vMin(x.v)+"分":""}</small>`:`<span class="bc">${x.v.cancel?"<small>キャンセル</small> ":""}${`<span class="who">${personIcon(x.v.sex)}${x.v.member?`<b class="num">${esc(keyLabel(ck(x.v)))}</b>`:""}</span>`}<span class="num tm">${esc(timeLabel(x.v.time))}-${hm(x.ie)}</span><br>${esc(x.v.course||"")} ${vMin(x.v)?vMin(x.v)+"分":""}　<b class="num">${yen(total(x.v))}</b>${optNames(x.v,true).length?"<br>"+optNames(x.v,true).map(esc).join("・"):""}`}</span></button>`;
+      ${segHtml(x.v,PX)}${iv?`<span class="iv" style="height:${ivh}px"></span>`:""}${isEtc(x.v)?`<span class="bc">${x.v.cancel?"<small>キャンセル</small> ":""}<b>${esc(etcTitle(x.v))}</b> <span class="num tm">${esc(timeLabel(x.v.time))}-${hm(x.ie)}</span><br><small>その他（売上に入れない）${vMin(x.v)?"・"+vMin(x.v)+"分":""}</small>`:`<span class="bc">${x.v.cancel?"<small>キャンセル</small> ":""}${`<span class="who">${personIcon(x.v.sex)}${x.v.member?`<b class="num">${esc(keyLabel(ck(x.v)))}</b>`:""}${optBadges(x.v)}</span>`}<span class="num tm">${esc(timeLabel(x.v.time))}-${hm(x.ie)}</span><br>${esc(x.v.course||"")} ${vMin(x.v)?vMin(x.v)+"分":""}　<b class="num">${yen(total(x.v))}</b>${optNames(x.v,true).length?"<br>"+optNames(x.v,true).map(esc).join("・"):""}`}</span></button>`;
   });
   html+="</div>";
   if(!dv.length&&!sl.length&&!stayEdit)html=`<div class="empty" style="padding:10px 0">この日の記録はありません。<br><small>時間の表をダブルタップすると、その時刻で記録を入れられます。「入店時間」を押すと、入店した時間を入れられます。</small></div>`+html;
@@ -2505,7 +2511,7 @@ function renderWeek(){
         :`<div class="st" style="top:${(m-h0*60)/60*WPX}px;height:${SLOT/60*WPX}px"></div>`}}
     all.filter(v=>v.date===dk).sort((a,b)=>startMin(a)-startMin(b)).forEach(v=>{
       const s=startMin(v),m=vMin(v)||60,iv=ivMin(v),top=(s-h0*60)/60*WPX,ht=Math.max(14,(m+iv)/60*WPX-1);
-      html+=`<button class="wb ${TYPES[v.type]?v.type:"free"}${v.cancel?" cx":""}" data-id="${esc(v.id)}" style="top:${top}px;height:${ht}px" aria-label="${esc(timeLabel(v.time))} ${typeLabel(v.type)}">${segHtml(v,WPX)}${iv?`<span class="iv" style="height:${iv/60*WPX}px"></span>`:""}<span class="bc"><span class="num">${esc(timeLabel(v.time))}<br>-${hm(s+m+iv)}</span><br><span class="wpi">${isEtc(v)?esc(etcTitle(v).slice(0,4)):(v.cancel?"":personIcon(v.sex))+(v.member?esc(v.member)+(v.who>1?"-"+v.who:""):"")}</span></span></button>`;
+      html+=`<button class="wb ${TYPES[v.type]?v.type:"free"}${v.cancel?" cx":""}" data-id="${esc(v.id)}" style="top:${top}px;height:${ht}px" aria-label="${esc(timeLabel(v.time))} ${typeLabel(v.type)}">${segHtml(v,WPX)}${iv?`<span class="iv" style="height:${iv/60*WPX}px"></span>`:""}${!isEtc(v)&&!v.cancel&&optBadges(v)?`<span class="wob">${optBadges(v)}</span>`:""}<span class="bc"><span class="num">${esc(timeLabel(v.time))}<br>-${hm(s+m+iv)}</span><br><span class="wpi">${isEtc(v)?esc(etcTitle(v).slice(0,4)):(v.cancel?"":personIcon(v.sex))+(v.member?esc(v.member)+(v.who>1?"-"+v.who:""):"")}</span></span></button>`;
     });
     html+=`</div>`;
   });
